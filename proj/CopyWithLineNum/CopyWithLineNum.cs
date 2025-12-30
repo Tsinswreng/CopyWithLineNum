@@ -34,6 +34,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
+using TextCopy;   // NuGet: TextCopy
 
 namespace CopyWithLineNum
 {
@@ -84,9 +85,21 @@ namespace CopyWithLineNum
 						files.Add(Path.GetFullPath(root));
 				}
 
-				foreach (var file in files)
-					ProcessFile(file);
+				if (files.Count == 0)
+				{
+					Console.WriteLine("没有匹配的文件。");
+					return 0;
+				}
 
+				var sb = new StringBuilder();
+				foreach (var file in files)
+					AppendFileWithLineNum(sb, file);
+
+				// 写剪贴板
+				new Clipboard().SetText(sb.ToString());
+				foreach(var file in files){
+					System.Console.WriteLine(file);
+				}
 				return 0;
 			}
 			catch (Exception ex)
@@ -118,7 +131,6 @@ namespace CopyWithLineNum
 			Regex? includeRx,
 			Regex? excludeRx)
 		{
-			// 统一为正斜杠
 			var path = absolutePath.Replace('\\', '/');
 			if (excludeRx != null && excludeRx.IsMatch(path))
 				return false;
@@ -127,23 +139,21 @@ namespace CopyWithLineNum
 			return true;
 		}
 
-		private static void ProcessFile(string filePath)
+		private static void AppendFileWithLineNum(StringBuilder sb, string filePath)
 		{
 			var lines = File.ReadAllLines(filePath, Encoding.UTF8);
 			int maxLine = lines.Length;
 			int digits = maxLine.ToString().Length;
 
-			var outPath = filePath + ".ln";
-			using var sw = new StreamWriter(outPath, false, new UTF8Encoding(false));
-
-			// 输出头部
-			sw.WriteLine($"File: {filePath.Replace('\\', '/')}");
+			sb.AppendLine($"File: {filePath.Replace('\\', '/')}");
 			for (int i = 0; i < maxLine; i++)
 			{
-				sw.Write((i + 1).ToString().PadLeft(digits, '0'));
-				sw.Write(": ");
-				sw.WriteLine(lines[i]);
+				sb.Append((i + 1).ToString().PadLeft(digits, '0'));
+				sb.Append(": ");
+				sb.AppendLine(lines[i]);
 			}
+			// 文件之间空一行，方便阅读
+			sb.AppendLine();
 		}
 	}
 }
